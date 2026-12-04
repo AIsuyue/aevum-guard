@@ -1,0 +1,12 @@
+{
+  "network": "aevum",
+  "chainId": 44005,
+  "vault": "0x5ab27db76be3582db7f81569427c386bfa0bbf6e",
+  "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "deployer": "0xFf5DFA3c1cDB503D3a1e1cb22Ce7Bc360B95Aa86",
+  "deployTx": "0x26de4ca4dcfab003f0d3d63033076a3263c9491e09fa08f2af87f32dd8e104eb",
+  "configureAgentTx": "0xf3d39372fb4d5757a486a5d4e666b3951b6fe0714723e6ea5169be017e5bea7a",
+  "allowlistTx": "0x9d5f79102f8b91c7ed2fe14eb30e4af1783c9cc5b448d7724ead0af8980efe7e",
+  "explorerAddressUrl": "https://explorer-test.qday.info/address/0x5ab27db76be3582db7f81569427c386bfa0bbf6e",
+  "deployedAt": "2026-12-04T05:44:59.766Z"
+}

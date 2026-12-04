@@ -41,7 +41,14 @@ flowchart LR
 | **RPC URL** | `https://rpc-test.qday.info` |
 | **Explorer** | `https://explorer-test.qday.info` |
 | **Testnet Stablecoin (`tUSD8`, 6 decimals)** | `0x456569838f1d43009A91ebA4263147Afd7233483` |
-| **Deployed `AevumGuardVault`** | *(Updated upon testnet deployment in `deployments/aevum.json`)* |
+| **Deployed `AevumGuardVault`** | [`0x5ab27db76be3582db7f81569427c386bfa0bbf6e`](https://explorer-test.qday.info/address/0x5ab27db76be3582db7f81569427c386bfa0bbf6e) |
+| **Live Interactive Demo** | [https://aisuyue.github.io/aevum-guard/](https://aisuyue.github.io/aevum-guard/) |
+
+## Verified On-Chain Testnet Activity (QDay Aevum Chain `44005`)
+
+- **Vault Deployment Tx:** [`0x26de4ca4...8e104eb`](https://explorer-test.qday.info/tx/0x26de4ca4dcfab003f0d3d63033076a3263c9491e09fa08f2af87f32dd8e104eb)
+- **Scoped Agent Session Policy Tx** (`maxPerTx=5 tUSD8`, `dailyLimit=25 tUSD8`, `humanApprovalThreshold=2 tUSD8`, `allowlist=true`): [`0xf3d39372...7e5bea7a`](https://explorer-test.qday.info/tx/0xf3d39372fb4d5757a486a5d4e666b3951b6fe0714723e6ea5169be017e5bea7a)
+- **Merchant Allowlist (Prompt-Injection Firewall) Tx:** [`0x9d5f7910...80efe7e`](https://explorer-test.qday.info/tx/0x9d5f79102f8b91c7ed2fe14eb30e4af1783c9cc5b448d7724ead0af8980efe7e)
 
 ## Quickstart & Local Verification
 
