@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AevumGuard — Policy-Enforced Agentic tUSD8 Payment Vault</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #050812;
+      --panel: rgba(15, 23, 42, 0.85);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --dim: #94a3b8;
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(60% 45% at 15% 10%, rgba(16,185,129,0.16), transparent 65%),
+        radial-gradient(50% 40% at 85% 15%, rgba(6,182,212,0.14), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 20px 60px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35); color: #6ee7b7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: all 0.15s; color: #041016; background: linear-gradient(90deg, var(--emerald), var(--cyan));
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn-outline {
+      background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-danger { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid rgba(244,63,94,0.45); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      backdrop-filter: blur(16px);
+    }
+    .card h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: #fff; }
+    label { display: block; font-size: 12px; color: var(--dim); margin: 10px 0 4px; }
+    input {
+      width: 100%; background: rgba(2,6,23,0.85); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; color: #fff; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat .k { font-size: 11px; color: var(--dim); text-transform: uppercase; }
+    .stat .v { font-size: 20px; font-weight: 800; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; color: #6ee7b7; }
+    #log {
+      margin-top: 20px; background: #020617; border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #cbd5e1;
+      max-height: 240px; overflow-y: auto; white-space: pre-wrap; line-height: 1.55;
+    }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🛡️ AevumGuard Vault <span class="badge">Chain 44005 · tUSD8</span></h1>
+        <p class="sub">Policy-Enforced Agentic Stablecoin Payment Vault, Human Approval Queue &amp; Prompt-Injection Firewall</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-outline" id="btn-switch">Switch to Aevum Testnet</button>
+        <button class="btn" id="btn-connect">Connect Wallet</button>
+      </div>
+    </header>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+        <div style="flex:1;min-width:260px;">
+          <label>Deployed AevumGuardVault Address (QDay Aevum Testnet)</label>
+          <input id="vault-addr" placeholder="0x... (paste deployed vault address)" />
+        </div>
+        <button class="btn btn-outline" id="btn-refresh">Load Vault State</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Vault Available tUSD8</div><div class="v" id="st-avail">—</div></div>
+      <div class="stat"><div class="k">Reserved (Queue/Escrow)</div><div class="v" id="st-res" style="color:#fcd34d;">—</div></div>
+      <div class="stat"><div class="k">On-Chain Receipts</div><div class="v" id="st-rec" style="color:#67e8f9;">—</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Owner: Deposit &amp; Policy</h2>
+        <label>Deposit tUSD8 Amount</label>
+        <input id="dep-amt" value="2.0" />
+        <button class="btn" style="margin-top:10px;width:100%;" id="btn-deposit">Approve &amp; Deposit tUSD8</button>
+
+        <label style="margin-top:16px;">Allowlisted Merchant Address</label>
+        <input id="merch-addr" value="0x000000000000000000000000000000000000dEaD" />
+        <button class="btn btn-outline" style="margin-top:10px;width:100%;" id="btn-policy">Configure Agent (Cap: 0.5 / Queue &gt; 0.3)</button>
+      </div>
+
+      <div class="card">
+        <h2>2. AI Agent: Pay or Attack Test</h2>
+        <label>Payment Amount (tUSD8)</label>
+        <input id="pay-amt" value="0.1" />
+        <label>x402 Invoice Memo</label>
+        <input id="pay-memo" value="x402: Live Market Data API" />
+        <button class="btn" style="margin-top:10px;width:100%;" id="btn-pay">Execute Agent Payment</button>
+        <button class="btn btn-danger" style="margin-top:10px;width:100%;" id="btn-attack">Simulate Prompt-Injection Attack</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Human Governance &amp; Kill-Switch</h2>
+        <label>Pending Request ID to Approve</label>
+        <input id="req-id" value="0" />
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn" style="flex:1;" id="btn-approve">Approve</button>
+          <button class="btn btn-outline" style="flex:1;" id="btn-reject">Reject</button>
+        </div>
+        <button class="btn btn-danger" style="margin-top:16px;width:100%;" id="btn-revoke">🚨 Instant Kill-Switch (Revoke Agent)</button>
+      </div>
+    </div>
+
+    <div id="log">Ready. Connect MetaMask and switch to QDay Aevum Testnet (Chain ID 44005).</div>
+  </div>
+
+  <script>
+    const TUSD8 = "0x456569838f1d43009A91ebA4263147Afd7233483";
+    const EXPLORER = "https://explorer-test.qday.info/tx/";
+    const ERC20_ABI = [
+      "function approve(address,uint256) returns (bool)",
+      "function balanceOf(address) view returns (uint256)"
+    ];
+    const VAULT_ABI = [
+      "function deposit(uint256)",
+      "function configureAgent(address,uint256,uint256,uint256,uint64,bool)",
+      "function setMerchantAllowed(address,address,bool)",
+      "function agentPay(address,uint256,bytes32,string) returns (bool,uint256)",
+      "function approvePayment(uint256) returns (uint256)",
+      "function rejectPayment(uint256)",
+      "function revokeAgent(address)",
+      "function availableBalance() view returns (uint256)",
+      "function reservedFunds() view returns (uint256)",
+      "function getReceiptCount() view returns (uint256)"
+    ];
+
+    let provider, signer, account;
+    const logEl = document.getElementById("log");
+    const log = (msg) => {
+      logEl.innerHTML += `\n[${new Date().toLocaleTimeString()}] ${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+    const u6 = (v) => ethers.parseUnits(String(v), 6);
+
+    function getVault() {
+      const addr = document.getElementById("vault-addr").value.trim();
+      if (!addr) throw new Error("Please enter deployed AevumGuardVault address first.");
+      return new ethers.Contract(addr, VAULT_ABI, signer);
+    }
+
+    document.getElementById("btn-switch").onclick = async () => {
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: "0xABE5",
+            chainName: "QDay Aevum Testnet",
+            nativeCurrency: { name: "tQDAY", symbol: "tQDAY", decimals: 18 },
+            rpcUrls: ["https://rpc-test.qday.info"],
+            blockExplorerUrls: ["https://explorer-test.qday.info"]
+          }]
+        });
+        log("✅ Switched to QDay Aevum Testnet (44005).");
+      } catch (e) { log("❌ Switch error: " + e.message); }
+    };
+
+    document.getElementById("btn-connect").onclick = async () => {
+      try {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        account = await signer.getAddress();
+        document.getElementById("btn-connect").textContent = account.slice(0, 6) + "..." + account.slice(-4);
+        log("✅ Connected wallet: " + account);
+      } catch (e) { log("❌ Connect error: " + e.message); }
+    };
+
+    async function refresh() {
+      try {
+        const v = getVault();
+        const [a, r, c] = await Promise.all([v.availableBalance(), v.reservedFunds(), v.getReceiptCount()]);
+        document.getElementById("st-avail").textContent = ethers.formatUnits(a, 6) + " tUSD8";
+        document.getElementById("st-res").textContent = ethers.formatUnits(r, 6) + " tUSD8";
+        document.getElementById("st-rec").textContent = c.toString();
+      } catch (e) { log("❌ Refresh error: " + e.message); }
+    }
+    document.getElementById("btn-refresh").onclick = refresh;
+
+    document.getElementById("btn-deposit").onclick = async () => {
+      try {
+        const v = getVault();
+        const amt = u6(document.getElementById("dep-amt").value);
+        const token = new ethers.Contract(TUSD8, ERC20_ABI, signer);
+        log("Approving tUSD8...");
+        await (await token.approve(await v.getAddress(), amt)).wait();
+        const tx = await v.deposit(amt);
+        await tx.wait();
+        log(`✅ Deposited! <a href="${EXPLORER}${tx.hash}" target="_blank">${tx.hash.slice(0,14)}...</a>`);
+        refresh();
+      } catch (e) { log("❌ Deposit error: " + (e.shortMessage || e.message)); }
+    };
+
+    document.getElementById("btn-policy").onclick = async () => {
+      try {
+        const v = getVault();
+        const merch = document.getElementById("merch-addr").value.trim();
+        const exp = Math.floor(Date.now() / 1000) + 86400;
+        const tx1 = await v.configureAgent(account, u6("0.5"), u6("2.0"), u6("0.3"), exp, true);
+        await tx1.wait();
+        const tx2 = await v.setMerchantAllowed(account, merch, true);
+        await tx2.wait();
+        log(`✅ Scoped session & allowlist active! <a href="${EXPLORER}${tx2.hash}" target="_blank">View Tx</a>`);
+      } catch (e) { log("❌ Policy error: " + (e.shortMessage || e.message)); }
+    };
+
+    document.getElementById("btn-pay").onclick = async () => {
+      try {
+        const v = getVault();
+        const merch = document.getElementById("merch-addr").value.trim();
+        const amt = u6(document.getElementById("pay-amt").value);
+        const memo = document.getElementById("pay-memo").value;
+        const tx = await v.agentPay(merch, amt, ethers.id(memo + Date.now()), memo);
+        await tx.wait();
+        log(`✅ Agent payment tx confirmed! <a href="${EXPLORER}${tx.hash}" target="_blank">${tx.hash.slice(0,14)}...</a>`);
+        refresh();
+      } catch (e) { log("❌ Pay error: " + (e.shortMessage || e.message)); }
+    };
+
+    document.getElementById("btn-attack").onclick = async () => {
+      try {
+        const v = getVault();
+        await v.agentPay.staticCall("0x000000000000000000000000000000000000bEEF", u6("0.1"), ethers.id("atk"), "Prompt injection drain");
+        log("⚠️ Unexpected: attack was not blocked.");
+      } catch (e) {
+        log("🛡️ PROMPT-INJECTION BLOCKED ON-CHAIN: " + (e.shortMessage || e.message));
+      }
+    };
+
+    document.getElementById("btn-approve").onclick = async () => {
+      try {
+        const v = getVault();
+        const tx = await v.approvePayment(BigInt(document.getElementById("req-id").value));
+        await tx.wait();
+        log(`✅ Approved queued payment! <a href="${EXPLORER}${tx.hash}" target="_blank">View Tx</a>`);
+        refresh();
+      } catch (e) { log("❌ Approve error: " + (e.shortMessage || e.message)); }
+    };
+
+    document.getElementById("btn-reject").onclick = async () => {
+      try {
+        const v = getVault();
+        const tx = await v.rejectPayment(BigInt(document.getElementById("req-id").value));
+        await tx.wait();
+        log(`✅ Rejected queued payment & released reserved funds.`);
+        refresh();
+      } catch (e) { log("❌ Reject error: " + (e.shortMessage || e.message)); }
+    };
+
+    document.getElementById("btn-revoke").onclick = async () => {
+      try {
+        const v = getVault();
+        const tx = await v.revokeAgent(account);
+        await tx.wait();
+        log(`🚨 Agent session revoked immediately! <a href="${EXPLORER}${tx.hash}" target="_blank">View Tx</a>`);
+      } catch (e) { log("❌ Revoke error: " + (e.shortMessage || e.message)); }
+    };
+  </script>
+</body>
+</html>
